@@ -25,3 +25,7 @@ with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as z, zipfile.ZipFile(os.pa
     z.write(os.path.join(mod, "README.txt"), "Tekken 8 Access README.txt")
 bad = [n for n in zipfile.ZipFile(dst).namelist() if "\\" in n]
 print(dst, os.path.getsize(dst), "bytes; backslash names:", bad)
+# a fixed-name copy for links that always get the latest version: releases/latest/download/Tekken8Access.zip (upload both)
+import shutil
+shutil.copyfile(dst, os.path.join(outdir, "Tekken8Access.zip"))
+print(os.path.join(outdir, "Tekken8Access.zip"))
