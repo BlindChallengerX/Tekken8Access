@@ -3,9 +3,11 @@
 set -e
 cd "$(dirname "$0")"
 export PATH="/c/Users/michm/tools/w64x64/w64devkit/bin:$PATH"
-mkdir -p out/TekkenA11y/speaker out/TekkenA11y/Scripts
+mkdir -p out/TekkenA11y/speaker out/TekkenA11y/Scripts out/obj
+# version info + manifest: an unlabelled helper was removed by Defender as a !ml false positive
+(cd helper && windres -O coff helper.rc -o ../out/obj/helper_res.o)
 gcc -O2 -Wall -Wno-misleading-indentation -mwindows -municode -s -o out/TekkenA11y/speaker/TekkenA11yHelper.exe \
-  helper/main.c helper/speech.c helper/audio.c helper/beacon.c helper/attack.c helper/walls.c \
+  helper/main.c helper/speech.c helper/audio.c helper/beacon.c helper/attack.c helper/walls.c out/obj/helper_res.o\
   -Ithird_party/prism -Ihelper -static -lole32 -luuid -lsapi -lwinmm
 cp -u third_party/prism/prism.dll out/TekkenA11y/speaker/
 cp -r mod/Scripts/. out/TekkenA11y/Scripts/

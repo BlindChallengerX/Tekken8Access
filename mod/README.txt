@@ -130,6 +130,19 @@ Arcade Quest
   (Head Out) reads each arcade, and "locked".
 - The pause menu in Arcade Quest is B on the keyboard.
 
+Battle tutorials (Max: Run Tutorial)
+------------------------------------
+- Each tutorial reads its title card ("TEKKEN 8 Battle Tutorial. Heat Burst
+  and Heat Smash. A button: OK"), Max's lines and the help pages.
+- The task is read with its count ("Task: Land an attack, 0 of 20"). Each
+  step plays a note that climbs as you near the goal, and a chime when the
+  task is done; short counts are also spoken ("2 of 4").
+- The command to input is read with the demo: "Demo. Directional input
+  command: f+4. A button when ready." The demo repeats until you press the
+  A button (J), then "Your turn: f+4." Heat lessons read their challenge
+  the same way ("Challenge 2: During Heat LB (or 2+3)").
+- F5 says the task, its count and the command; F7 says the command again.
+
 Super Ghost Battle
 ------------------
 - From the main menu you walk into a ghost arcade, like Arcade Quest. F1
@@ -181,17 +194,29 @@ F1   Arcade Quest: next person or machine (Shift+F1: previous)
 F3   subtitles on / off
 F4   Tekken Ball sound on / off
 F5   distance and health, then the walls (and the ball in Tekken Ball; in
-     Arcade Quest the objective and where your pick is)
+     Arcade Quest the objective and where your pick is; in a battle
+     tutorial the task and the command)
 Shift+F5  story fights: read the control list
 F6   opponent beacon on / off (also the Arcade Quest beacon)
 Ctrl+F6  wall sounds on / off
-F7   repeat the selected move with its notes (in a combo challenge: its steps)
+F7   repeat the selected move with its notes (in a combo challenge: its steps;
+     in a battle tutorial: the command to input)
 F8   repeat the last thing said
 F9   read everything on screen
 F2   throw break sounds on / off (F10 is taken by the UE4SS console)
 Shift+F2  attack sounds: opponent's, yours, both or off; Ctrl+F2 hear each one with its name
 F11  speech on / off
 Shift+F11  button names: Xbox, PlayStation or keyboard keys
+
+Next version (not released yet)
+-------------------------------
+- Arcade Quest battle tutorials (Max: Run Tutorial) are read: title card,
+  task and count, the command to input with each demo, Heat lessons'
+  challenges. F5 and F7 work there.
+- Windows Defender could delete the speech helper (TekkenA11yHelper.exe) as
+  "Trojan:Script/Wacatac.C!ml", a false alarm, leaving the mod silent. The
+  helper now carries a version resource saying what it is, and Defender
+  passes it.
 
 New in 1.0.1
 ------------

@@ -400,3 +400,47 @@ tick), practice Enter/Esc column change 250-480 ms. Old 0.6: 150 ms poll + file 
   (UE4SS 3.0.1, likely enum returns); IsSwitchedToPracticeDeku works.
 - Attack sounds: standby practice has no battle object ("no battle object found" every 3 s, harmless);
   online fights find it, sometimes ~20 s in.
+
+## Battle tutorials (tutorial.lua, 2026-11-30)
+
+- Where: Arcade Quest, Max's menu > Run Tutorial (12 lessons, "[Action] ..." are fights, "[Explanation] ..."
+  are talks); the campaign's lessons use the same screens. Practice's own Help column (Recommended
+  Training, Heat System ...) is WBP_UI_HelpDialog_C and was already read (story.lua), button pictures included.
+- A lesson is a practice fight. Screens (all under /Game/UI/Widget/TAM/ unless noted):
+  WBP_UI_TAM_TutorialTelop_C title card, OnIn; TB_icon is NOT a widget variable (read texts off the tree).
+  WBP_UI_TAM_Task_C: OnSetNumText(i, "0/20") then OnSetTaskText(i, text id) in the same frame; the count is
+  re-sent every frame only while it animates; OnClear(i) done, OnOut.
+  WBP_UI_TAM_Demo_C OnAnimIn / OnAnimOut: the demo loops until the player presses 3 (A / J); that press does
+  not count as a wrong input.
+  WBP_UI_TAM_Talk_C OnSetTextId(text id) = Max; hint lines repeat every 2 s while you try (deduped 8 s).
+  WBP_UI_TAM_BuddyMemo_C (OnSetNameTextItem / OnSetCommandTextItem): hooked and logged, not seen yet.
+- The command to input: /Game/UI/Widget/Practice/S2/WBP_UI_Practice_S2_C (a second instance in the lesson).
+  Basic lessons: SetVisibilityCommandListButton(true), OnCommandListButtonTAM, SetCommandListButtonNameText
+  (text id) once; SetCommandListButtonCommandText fires TWICE A FRAME (dim / lit icons: never hook it). Read
+  .WBP_UI_CommandList_Button TB_name / TB_Command ("Directional input command", <img cmd_07/><img cmd_27/>).
+  The screenshot tool does not show this line, but it is there.
+  Heat lessons: the combo challenge panel instead (.WBP_UI_Practice_ComboChallenge, TB_Challenge,
+  TB_Command_ON): SetComboChallengeName, ClearComboChallengeCommand, AddComboChallengeCommand(raw text) once
+  per step; the raw text has {gui_bank0_heat} / {cmd_25}, the panel has the device's picture (kbd_024 = O).
+  SetComboChallengeCurrentCommand toggles 0/1 during the demo loop. Normal Combo Challenges use the same
+  calls: tutorial.lua only speaks after a tutorial screen showed in this fight (`seen`).
+- Loading: none of these classes exist before the first lesson and maint() never scans in a fight, so
+  tam.lua calls Menus.load_classes(Tutorial.PRELOAD) when Arcade Quest starts (~50 ms once, in the room).
+- UI.clean turns raw {cmd_NN} / {gui_bank0_X} tokens into icons (LP/RP/LK/RK = 1-4, heat = "Heat button").
+- Open: O (Heat on the keyboard) is spoken "LB" through lib/pad.lua's menu mapping; the pad's in-fight Heat
+  button may differ (check Controller Setup). Lessons after the blocking task, campaign lessons and the
+  memo widget not walked through yet.
+
+## Defender and the helper (2026-11-30)
+
+- Defender (definitions 1.463.546.0) deleted speaker\TekkenA11yHelper.exe as Trojan:Script/Wacatac.C!ml at
+  game start: the mod loaded but was silent (Out.send false). The 1.0.1 release helper is the same file, so
+  players may be hit too. build.sh now links helper/helper.rc (VERSIONINFO + asInvoker manifest); the rebuilt
+  exe scans clean (MpCmdRun -Scan -ScanType 3 -File) and ran through the session.
+
+## Fresh Arcade Quest run (plan, not done)
+
+- All progress is %LOCALAPPDATA%\TEKKEN 8\Saved\SaveGames\<steam id>\global1.sav (Steam Cloud on:
+  steam_autocloud.vdf). A clean run needs: copy the whole folder away, the user turns Steam Cloud off for
+  Tekken 8 (Steam > Properties > General), move global1.sav out, play, then put the backup back and turn
+  Cloud on again (choose the local files if Steam asks). Online rank is on the server.

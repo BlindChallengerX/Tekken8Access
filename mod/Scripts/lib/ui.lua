@@ -29,10 +29,14 @@ end
 -- speakable form of a raw text: command icons to notation, markup dropped
 function UI.clean(s)
     if not s then return nil end
+    -- raw game text writes icons as {cmd_25} / {gui_bank0_heat}: same as <img>
+    if s:find("{", 1, true) then s = s:gsub("{((%a[%w_]*))}", function(id) return '<img id="' .. id .. '"/>' end) end
     if s:find("<img") then s = N.convert(s) end
     s = s:gsub("<[^>]*>", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
     s = s:gsub("%( ", "("):gsub(" %)", ")"):gsub("\226\128\139", "")   -- stray zero-width space in some names
     s = s:gsub(" ([%.:,;!?])", "%1")    -- "LT ." after a button picture
+    s = s:gsub("[Hh]old hold ", function(m) return m:sub(1, 5) end)   -- "hold <hold-b icon>" (tutorial lines)
+    s = s:gsub('""', '"')
     if s == "" or s:find("^err%(") then return nil end
     return s
 end

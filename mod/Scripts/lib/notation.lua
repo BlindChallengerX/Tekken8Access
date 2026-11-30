@@ -56,6 +56,13 @@ local function icon(id)
         if n == 38 then return { kind = "word", text = "then" } end
         return { kind = "word", text = "icon " .. n }
     end
+    -- {gui_bank0_LP} in raw game text: Tekken buttons, Heat / Rage buttons
+    local g = id:match("^gui_bank0_(.+)$")
+    if g then
+        local b = ({ LP = "1", RP = "2", LK = "3", RK = "4" })[g]
+        if b then return { kind = "btn", text = b } end
+        return { kind = "word", text = (g:gsub("_", " "):gsub("^%l", string.upper)) .. " button" }
+    end
     -- keyboard key pictures: kbd_NNN_en_US, NNN = the key's scan code
     -- (kbd_036 = J, kbd_048 = B, kbd_049 = N, checked against the screen)
     local sc = tonumber(id:match("^kbd_(%d+)"))

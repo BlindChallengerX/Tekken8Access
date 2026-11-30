@@ -940,6 +940,9 @@ for _, s in ipairs(Options.HOOKS) do pending[s[1]] = s[2]; important[s[1]] = tru
 local News = require("news")
 News.init(Menus)
 for _, s in ipairs(News.HOOKS) do pending[s[1]] = s[2]; important[s[1]] = true end
+-- Arcade Quest battle tutorials (tutorial.lua; classes loaded by tam.lua)
+local Tutorial = require("tutorial")
+for _, s in ipairs(Tutorial.HOOKS) do pending[s[1]] = s[2]; important[s[1]] = true end
 
 local function try_register(path, fn)
     if registered[path] then return true end
@@ -1044,7 +1047,7 @@ function Menus.scan_classes(booting)
                 if dyn then
                     for _, d in ipairs(dyn) do pending[path .. ":" .. d[1]] = d[2] end
                 end
-                if Story.OWN_CLASSES[short] or Options.OWN_CLASSES[short] or News.OWN_CLASSES[short] then dyn = {} end
+                if Story.OWN_CLASSES[short] or Options.OWN_CLASSES[short] or News.OWN_CLASSES[short] or Tutorial.OWN_CLASSES[short] then dyn = {} end
                 local is_dialog = short:find("Dialog") ~= nil and not short:find("Button")
                 -- before the main menu: a dialog class first seen while it is
                 -- already open (the rewards dialog) has had its open event, so
@@ -1117,6 +1120,9 @@ local function load_class(p)
     if dyn then for _, d in ipairs(dyn) do pending[path .. ":" .. d[1]] = d[2]; important[path .. ":" .. d[1]] = true end end
     Out.log("preload " .. p .. " " .. tostring(ok))
 end
+
+-- load a mode's screens when the mode starts (tam.lua: the tutorial screens)
+function Menus.load_classes(list) for _, p in ipairs(list) do load_class(p) end end
 
 local preloaded = false
 function Menus.preload()

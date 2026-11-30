@@ -1,0 +1,37 @@
+// Version information for TekkenA11yHelper.exe (Tekken 8 Access).
+// Windows Defender's machine-learning scan removed the unlabelled helper as
+// Trojan:Script/Wacatac.C!ml on 2026-11-30; an honest description of what the
+// program is and does is the first fix (see NOTES.md "Defender").
+#include <winver.h>
+
+1 VERSIONINFO
+FILEVERSION     1,0,2,0
+PRODUCTVERSION  1,0,2,0
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0x0L
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "BlindChallengerX"
+            VALUE "FileDescription",  "Tekken 8 Access speech and sound helper: speaks menu text sent by the Tekken 8 Access UE4SS mod through the screen reader and plays its audio cues"
+            VALUE "FileVersion",      "1.0.2.0"
+            VALUE "InternalName",     "TekkenA11yHelper"
+            VALUE "LegalCopyright",   "MIT License, BlindChallengerX"
+            VALUE "OriginalFilename", "TekkenA11yHelper.exe"
+            VALUE "ProductName",      "Tekken 8 Access (accessibility mod for blind players)"
+            VALUE "ProductVersion",   "1.0.2.0"
+            VALUE "Comments",         "Source: https://github.com/BlindChallengerX/Tekken8Access"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+
+1 24 "helper.manifest"

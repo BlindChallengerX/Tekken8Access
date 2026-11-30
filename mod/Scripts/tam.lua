@@ -337,6 +337,14 @@ function TAM.tick()
             Out.queue("Arcade Quest. F1 picks a person or machine to walk to.")
         end
         TAM.intro_t = os.clock()
+        -- the battle tutorial screens are not loaded before the first
+        -- tutorial and the mod never looks for new screens in a fight:
+        -- load them here so their hooks are in place (tutorial.lua)
+        local Tut = package.loaded["tutorial"]
+        if Tut then
+            Tut.reset()
+            if M and M.load_classes then M.load_classes(Tut.PRELOAD) end
+        end
     end
     if os.clock() >= next_scan then scan() end
     proximity()
