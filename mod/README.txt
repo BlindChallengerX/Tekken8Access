@@ -1,4 +1,4 @@
-﻿Tekken 8 Access 1.0.1 - screen reader and audio cues for Tekken 8
+﻿Tekken 8 Access 1.0.2 - screen reader and audio cues for Tekken 8
 =================================================================
 
 Tested with Tekken 8 version 3.03.01 (Steam, November 2026).
@@ -208,8 +208,8 @@ Shift+F2  attack sounds: opponent's, yours, both or off; Ctrl+F2 hear each one w
 F11  speech on / off
 Shift+F11  button names: Xbox, PlayStation or keyboard keys
 
-Next version (not released yet)
--------------------------------
+New in 1.0.2
+------------
 - Arcade Quest battle tutorials (Max: Run Tutorial) are read: title card,
   task and count, the command to input with each demo, Heat lessons'
   challenges. F5 and F7 work there.
