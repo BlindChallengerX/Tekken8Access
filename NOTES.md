@@ -444,3 +444,11 @@ tick), practice Enter/Esc column change 250-480 ms. Old 0.6: 150 ms poll + file 
   steam_autocloud.vdf). A clean run needs: copy the whole folder away, the user turns Steam Cloud off for
   Tekken 8 (Steam > Properties > General), move global1.sav out, play, then put the backup back and turn
   Cloud on again (choose the local files if Steam asks). Online rank is on the server.
+
+## Native port (2026-12-05)
+
+A C++ reader loaded by Reloaded II is in `native/` (see native/README.md). It's built on Buu420's
+Sparking Instinct engine layer, used with permission. Stage 1 (menus.lua, options.lua, news.lua) is
+ported and was driven in the game on 2026-12-05 at the Lua mod's latency; native/README.md lists
+what was verified. The Lua mod is still the released mod. Test the native reader with UE4SS off
+(`native/tools/deploy.py ue4ss-off`, then `ue4ss-on`).
