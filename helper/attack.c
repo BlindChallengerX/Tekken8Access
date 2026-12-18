@@ -15,9 +15,14 @@
  *   block + 0x168  fighter id (small number, a sanity check)
  *
  * root changes with every game patch, so it is found by scanning the exe's
- * writable data for a pointer whose +0x30 and +0x38 are two such blocks, and
- * kept in attack_root.txt with the exe's build stamp. The type moves before
- * the hit: about 0.2 s ahead of the active frames for a 13-frame mid.
+ * writable data sections (from its own section table) for a pointer whose
+ * +0x30 and +0x38 are two such blocks, and kept in attack_root.txt with the
+ * exe's build stamp. The type moves before the hit: about 0.2 s ahead of the
+ * active frames for a 13-frame mid.
+ *
+ * The game's process id comes from the pipe connection (main.c) and its exe
+ * base from the first module; no process list or memory-map walk (Defender's
+ * machine-learning scan removed a build that did both, NOTES.md "Defender").
  *
  * The mod sends "A<tab>me<tab>mode" while a fight is on screen and no menu is
  * open (me = the player's PlayerNumber; mode 1 = opponent's attacks, 2 = your
@@ -26,7 +31,8 @@
  * with its name.
  */
 #include "access.h"
-#include <tlhelp32.h>
+#include <psapi.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <mmsystem.h>
@@ -41,6 +47,8 @@
 static volatile LONG s_cfg = -1;        /* me * 4 + mode (1 opponent, 2 self, 3 both); -1 = off */
 static HANDLE s_proc;
 static uintptr_t s_exe, s_exe_size, s_root;
+static uintptr_t s_sections;            /* offset of the exe's section table */
+static unsigned s_nsec;
 static DWORD s_stamp;
 static DWORD s_next_scan;               /* the object only exists once a fight has loaded: retry */
 static uintptr_t s_self = 0x3600;       /* back pointer offset in this build */
@@ -81,30 +89,30 @@ static int open_game(void) {
         if (GetExitCodeProcess(s_proc, &code) && code == STILL_ACTIVE) return 1;
         CloseHandle(s_proc); s_proc = NULL; s_exe = 0; s_root = 0;
     }
-    DWORD pid = 0;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    PROCESSENTRY32W pe; pe.dwSize = sizeof pe;
-    if (Process32FirstW(snap, &pe)) do {
-        if (!_wcsicmp(pe.szExeFile, L"Polaris-Win64-Shipping.exe")) { pid = pe.th32ProcessID; break; }
-    } while (Process32NextW(snap, &pe));
-    CloseHandle(snap);
+    DWORD pid = g_game_pid;
     if (!pid) return 0;
     s_proc = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pid);
     if (!s_proc) { log_line("attack: OpenProcess failed %lu", GetLastError()); return 0; }
-    snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
-    MODULEENTRY32W me; me.dwSize = sizeof me;
-    if (Module32FirstW(snap, &me)) do {
-        if (!_wcsicmp(me.szModule, L"Polaris-Win64-Shipping.exe")) {
-            s_exe = (uintptr_t)me.modBaseAddr; s_exe_size = me.modBaseSize; break;
-        }
-    } while (Module32NextW(snap, &me));
-    CloseHandle(snap);
-    if (!s_exe) { log_line("attack: exe module not found"); return 0; }
-    DWORD lfanew = 0;
-    rd(s_exe + 0x3c, &lfanew, 4);
-    rd(s_exe + lfanew + 8, &s_stamp, 4);           /* PE TimeDateStamp: changes with every build */
+    /* the first module of a process is its exe */
+    HMODULE mod = NULL; DWORD need = 0;
+    IMAGE_NT_HEADERS64 nt; DWORD lfanew = 0;
+    if (!K32EnumProcessModules(s_proc, &mod, sizeof mod, &need) || !mod) {
+        log_line("attack: exe module not found (%lu)", GetLastError()); goto fail;
+    }
+    s_exe = (uintptr_t)mod;
+    if (!rd(s_exe + 0x3c, &lfanew, 4) || !rd(s_exe + lfanew, &nt, sizeof nt)
+        || nt.Signature != IMAGE_NT_SIGNATURE || (nt.FileHeader.Characteristics & IMAGE_FILE_DLL)) {
+        log_line("attack: exe header not readable"); goto fail;
+    }
+    s_stamp = nt.FileHeader.TimeDateStamp;         /* changes with every build */
+    s_exe_size = nt.OptionalHeader.SizeOfImage;
+    s_sections = lfanew + offsetof(IMAGE_NT_HEADERS64, OptionalHeader) + nt.FileHeader.SizeOfOptionalHeader;
+    s_nsec = nt.FileHeader.NumberOfSections;
     log_line("attack: exe at %llx size %llx stamp %08lx", (unsigned long long)s_exe, (unsigned long long)s_exe_size, s_stamp);
     return 1;
+fail:
+    CloseHandle(s_proc); s_proc = NULL; s_exe = 0;
+    return 0;
 }
 
 static void root_file(wchar_t *p) { wcscpy(p, g_mod_dir); wcscat(p, L"..\\attack_root.txt"); }
@@ -124,31 +132,47 @@ static uintptr_t root_with_pair(uintptr_t place, uintptr_t v) {
     return place - s_exe;
 }
 
-/* scan the exe's writable data for the battle object pointer (a few seconds, once per build) */
+/* look through one chunk of exe data for the battle object pointer */
+static uintptr_t scan_chunk(uintptr_t p, const uintptr_t *buf, size_t n) {
+    for (size_t i = 0; i < n / 8; i++) {
+        uintptr_t v = buf[i];
+        if (!heap_ptr(v)) continue;
+        uintptr_t root = root_with_pair(p + i * 8, v);
+        if (root) return root;
+    }
+    return 0;
+}
+
+/* scan the exe's writable data sections for the battle object pointer (once per build) */
 static uintptr_t scan_root(void) {
     DWORD t0 = GetTickCount();
-    MEMORY_BASIC_INFORMATION mbi;
-    uintptr_t a = s_exe;
     static uintptr_t buf[0x10000 / 8];
-    while (a < s_exe + s_exe_size && VirtualQueryEx(s_proc, (LPCVOID)a, &mbi, sizeof mbi)) {
-        uintptr_t base = (uintptr_t)mbi.BaseAddress, end = base + mbi.RegionSize;
-        if (mbi.State == MEM_COMMIT && (mbi.Protect == PAGE_READWRITE || mbi.Protect == PAGE_WRITECOPY)) {
-            for (uintptr_t p = base; p < end; p += sizeof buf) {
-                size_t n = end - p < sizeof buf ? end - p : sizeof buf;
-                if (!rd(p, buf, n)) continue;
-                for (size_t i = 0; i < n / 8; i++) {
-                    uintptr_t v = buf[i];
-                    if (!heap_ptr(v)) continue;
-                    uintptr_t root = root_with_pair(p + i * 8, v);
-                    if (root) {
-                        log_line("attack: root exe+%llx (blocks point back at +%llx) found in %lu ms",
-                                 (unsigned long long)root, (unsigned long long)s_self, GetTickCount() - t0);
-                        return root;
-                    }
+    static IMAGE_SECTION_HEADER sec[96];
+    unsigned nsec = s_nsec < 96 ? s_nsec : 96;
+    if (!nsec || !rd(s_exe + s_sections, sec, nsec * sizeof *sec)) {
+        log_line("attack: exe section table not readable"); return 0;
+    }
+    for (unsigned j = 0; j < nsec; j++) {
+        DWORD ch = sec[j].Characteristics;
+        if (!(ch & IMAGE_SCN_MEM_WRITE) || (ch & IMAGE_SCN_MEM_EXECUTE)) continue;     /* data only */
+        uintptr_t base = s_exe + sec[j].VirtualAddress;
+        uintptr_t end = base + (sec[j].Misc.VirtualSize ? sec[j].Misc.VirtualSize : sec[j].SizeOfRawData);
+        end &= ~(uintptr_t)7;
+        for (uintptr_t p = base; p < end; p += sizeof buf) {
+            size_t n = end - p < sizeof buf ? end - p : sizeof buf;
+            uintptr_t root = 0;
+            if (rd(p, buf, n)) root = scan_chunk(p, buf, n);
+            else                    /* a page in the chunk is not readable: page by page */
+                for (uintptr_t q = p; q < p + n && !root; q += 0x1000) {
+                    size_t m = p + n - q < 0x1000 ? p + n - q : 0x1000;
+                    if (rd(q, buf, m)) root = scan_chunk(q, buf, m);
                 }
+            if (root) {
+                log_line("attack: root exe+%llx (blocks point back at +%llx) found in %lu ms",
+                         (unsigned long long)root, (unsigned long long)s_self, GetTickCount() - t0);
+                return root;
             }
         }
-        a = end;
     }
     log_line("attack: no battle object found (%lu ms); game layout changed?", GetTickCount() - t0);
     return 0;

@@ -437,6 +437,15 @@ tick), practice Enter/Esc column change 250-480 ms. Old 0.6: 150 ms poll + file 
   game start: the mod loaded but was silent (Out.send false). The 1.0.1 release helper is the same file, so
   players may be hit too. build.sh now links helper/helper.rc (VERSIONINFO + asInvoker manifest); the rebuilt
   exe scans clean (MpCmdRun -Scan -ScanType 3 -File) and ran through the session.
+- 2026-12-17, helper 1.0.3 (players reported the mod silent): the helper no longer does what memory-scraping
+  malware does. The game's process id comes from the pipe connection (GetNamedPipeClientProcessId: the Lua mod
+  inside the game is the client), not from a process list (CreateToolhelp32Snapshot / Process32 gone); the exe
+  base is the first module (K32EnumProcessModules), not a module snapshot; the battle-data scan walks the exe's
+  own writable data sections from its section table instead of VirtualQueryEx over its memory map. Built with
+  OS/subsystem version 6.0 (MinGW's default 5.2 is an XP-era value), manifest lists Windows 7-11, -Wextra clean.
+  Verified: clean scan with cloud protection on, no detections through a full run (menus, Practice fight, walls,
+  attack sounds, root re-found at exe+9bf5458 / +3600 in 46 ms), helper exits with the game. Never pack or
+  obfuscate; the Lua side still starts the helper with `start` (cmd), which Lua cannot avoid.
 
 ## Fresh Arcade Quest run (plan, not done)
 

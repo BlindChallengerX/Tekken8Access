@@ -1,7 +1,7 @@
-﻿Tekken 8 Access 1.0.2 - screen reader and audio cues for Tekken 8
+﻿Tekken 8 Access 1.0.3 - screen reader and audio cues for Tekken 8
 =================================================================
 
-Tested with Tekken 8 version 3.03.01 (Steam, November 2026).
+Tested with Tekken 8 version 3.03.06 (Steam, December 2026).
 
 Speech goes through Prism (NVDA, JAWS and others, or the Windows voice if no
 screen reader runs). A small helper program, speaker\TekkenA11yHelper.exe,
@@ -207,6 +207,17 @@ F2   throw break sounds on / off (F10 is taken by the UE4SS console)
 Shift+F2  attack sounds: opponent's, yours, both or off; Ctrl+F2 hear each one with its name
 F11  speech on / off
 Shift+F11  button names: Xbox, PlayStation or keyboard keys
+
+New in 1.0.3
+------------
+- Windows Defender could still remove the speech helper (TekkenA11yHelper.exe)
+  on some computers, and the mod then loaded with no speech. The helper was
+  rebuilt so it no longer works like the programs Defender guards against:
+  it finds the game through the mod's own connection instead of looking
+  through every running program, and reads only the game's own fight data.
+  If the mod went silent, extract 1.0.3 over your install.
+- Works with the December 17 Tekken 8 update (3.03.06); that update needed
+  no change to the mod.
 
 New in 1.0.2
 ------------

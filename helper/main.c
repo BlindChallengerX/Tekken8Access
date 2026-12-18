@@ -15,6 +15,12 @@
  *
  * Log: %TEMP%\TekkenA11y\helper.log (SAY lines carry millisecond times, to
  * measure key-to-speech delay).
+ *
+ * The game is the process that opens the pipe (the Lua mod runs inside it), so
+ * the helper learns the game's process id from the pipe connection
+ * (GetNamedPipeClientProcessId) and never lists the running processes. An
+ * earlier build that walked the process list was removed by Windows Defender
+ * as a machine-learning false positive (NOTES.md "Defender").
  */
 #include "access.h"
 #include <stdarg.h>
@@ -22,9 +28,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include <tlhelp32.h>
 
 wchar_t g_mod_dir[MAX_PATH];
+volatile DWORD g_game_pid;              /* set when the mod (inside the game) connects */
+static HANDLE g_connected;              /* signalled on the first connection */
 static FILE *g_log;
 static CRITICAL_SECTION g_loglock;
 
@@ -141,7 +148,10 @@ static DWORD WINAPI pipe_thread(LPVOID unused) {
                                     PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1, 0, 65536, 0, NULL);
         if (h == INVALID_HANDLE_VALUE) { log_line("CreateNamedPipe failed %lu", GetLastError()); Sleep(1000); continue; }
         if (!ConnectNamedPipe(h, NULL) && GetLastError() != ERROR_PIPE_CONNECTED) { CloseHandle(h); Sleep(200); continue; }
-        log_line("mod connected");
+        ULONG client = 0;
+        GetNamedPipeClientProcessId(h, &client);
+        log_line("mod connected (game process %lu)", client);
+        if (client && !g_game_pid) { g_game_pid = client; SetEvent(g_connected); }
         size_t have = 0;
         for (;;) {
             DWORD got = 0;
@@ -158,17 +168,6 @@ static DWORD WINAPI pipe_thread(LPVOID unused) {
         DisconnectNamedPipe(h); CloseHandle(h);
     }
     return 0;
-}
-
-static DWORD find_game(void) {
-    DWORD pid = 0;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    PROCESSENTRY32W pe; pe.dwSize = sizeof pe;
-    if (Process32FirstW(snap, &pe)) do {
-        if (!_wcsicmp(pe.szExeFile, L"Polaris-Win64-Shipping.exe")) { pid = pe.th32ProcessID; break; }
-    } while (Process32NextW(snap, &pe));
-    CloseHandle(snap);
-    return pid;
 }
 
 /* the game's visible top-level window (it swaps windows while starting) */
@@ -200,21 +199,24 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     wcscat(logp, L"\\helper.log");
     InitializeCriticalSection(&g_loglock);
     g_log = _wfopen(logp, L"w");
-    log_line("Tekken 8 Access helper 1.0.2 started");
+    log_line("Tekken 8 Access helper 1.0.3 started");
 
+    g_connected = CreateEventW(NULL, TRUE, FALSE, NULL);
     speech_init();
     audio_init();
     attack_init();
     CloseHandle(CreateThread(NULL, 0, pipe_thread, NULL, 0, NULL));
 
-    /* live as long as the game; give it 60 s to appear */
-    HANDLE game = NULL;
-    for (int i = 0; i < 120 && !game; i++) {
-        DWORD pid = find_game();
-        if (pid) game = OpenProcess(SYNCHRONIZE, FALSE, pid);
-        if (!game) Sleep(500);
+    /* live as long as the game: the mod connects as it loads; give it 2 minutes */
+    if (WaitForSingleObject(g_connected, 120000) != WAIT_OBJECT_0) {
+        log_line("the mod never connected, exiting"); return 0;
     }
-    if (!game) { log_line("game not found, exiting"); return 0; }
+    HANDLE game = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, g_game_pid);
+    if (!game) { log_line("cannot watch the game process (%lu), exiting", GetLastError()); return 0; }
+    wchar_t image[MAX_PATH]; DWORD il = MAX_PATH;
+    if (QueryFullProcessImageNameW(game, 0, image, &il)) {
+        char *u = to_utf8(image); log_line("game: %s", u ? u : "?"); free(u);
+    }
     /* freeze watch (2026-11-13: the game froze in standby practice with no
        report): log when the game window stops and starts answering, and how
        long before that the mod last wrote to the pipe, to tell a game freeze
@@ -227,7 +229,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
         DWORD now = GetTickCount();
         if (now >= next_hang_check) {
             next_hang_check = now + 1000;
-            HWND w = game_window(GetProcessId(game));
+            HWND w = game_window(g_game_pid);
             int h = w && IsHungAppWindow(w);
             if (h != hung) {
                 hung = h;

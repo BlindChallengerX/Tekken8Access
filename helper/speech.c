@@ -42,13 +42,16 @@ static int start_prism(void) {
     swprintf(dll, MAX_PATH, L"%lsprism.dll", g_mod_dir);
     HMODULE h = LoadLibraryExW(dll, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
     if (!h) { log_line("prism.dll not found next to the helper"); return 0; }
-    fn_config_init config_init = (fn_config_init)GetProcAddress(h, "prism_config_init");
-    fn_init init = (fn_init)GetProcAddress(h, "prism_init");
-    fn_acquire_best acquire_best = (fn_acquire_best)GetProcAddress(h, "prism_registry_acquire_best");
-    fn_initialize initialize = (fn_initialize)GetProcAddress(h, "prism_backend_initialize");
-    fn_name name = (fn_name)GetProcAddress(h, "prism_backend_name");
-    p_output = (fn_output)GetProcAddress(h, "prism_backend_output");
-    p_stop = (fn_stop)GetProcAddress(h, "prism_backend_stop");
+    /* through a generic function pointer: FARPROC's own type differs from each */
+#define PRISM_FN(type, name) ((type)(void (*)(void))GetProcAddress(h, name))
+    fn_config_init config_init = PRISM_FN(fn_config_init, "prism_config_init");
+    fn_init init = PRISM_FN(fn_init, "prism_init");
+    fn_acquire_best acquire_best = PRISM_FN(fn_acquire_best, "prism_registry_acquire_best");
+    fn_initialize initialize = PRISM_FN(fn_initialize, "prism_backend_initialize");
+    fn_name name = PRISM_FN(fn_name, "prism_backend_name");
+    p_output = PRISM_FN(fn_output, "prism_backend_output");
+    p_stop = PRISM_FN(fn_stop, "prism_backend_stop");
+#undef PRISM_FN
     if (!config_init || !init || !acquire_best || !initialize || !p_output || !p_stop) {
         log_line("prism.dll is missing functions"); return 0;
     }

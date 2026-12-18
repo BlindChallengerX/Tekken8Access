@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 extern wchar_t g_mod_dir[MAX_PATH];     /* folder of the exe, ends with a backslash */
+extern volatile DWORD g_game_pid;       /* the game's process id, from the pipe connection (0 before) */
 void log_line(const char *fmt, ...);
 char *to_utf8(const wchar_t *w);
 wchar_t *from_utf8(const char *s);

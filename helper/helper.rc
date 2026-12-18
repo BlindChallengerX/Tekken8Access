@@ -5,8 +5,8 @@
 #include <winver.h>
 
 1 VERSIONINFO
-FILEVERSION     1,0,2,0
-PRODUCTVERSION  1,0,2,0
+FILEVERSION     1,0,3,0
+PRODUCTVERSION  1,0,3,0
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -19,12 +19,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "BlindChallengerX"
             VALUE "FileDescription",  "Tekken 8 Access speech and sound helper: speaks menu text sent by the Tekken 8 Access UE4SS mod through the screen reader and plays its audio cues"
-            VALUE "FileVersion",      "1.0.2.0"
+            VALUE "FileVersion",      "1.0.3.0"
             VALUE "InternalName",     "TekkenA11yHelper"
             VALUE "LegalCopyright",   "MIT License, BlindChallengerX"
             VALUE "OriginalFilename", "TekkenA11yHelper.exe"
             VALUE "ProductName",      "Tekken 8 Access (accessibility mod for blind players)"
-            VALUE "ProductVersion",   "1.0.2.0"
+            VALUE "ProductVersion",   "1.0.3.0"
             VALUE "Comments",         "Source: https://github.com/BlindChallengerX/Tekken8Access"
         END
     END
